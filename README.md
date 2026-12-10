@@ -27,5 +27,6 @@ git checkout -b objectif-1/<prénom>-<tâche>
 Posez vos questions à votre Team Lead, puis à la formation (contact@tamboai.co).
 - Test Git: Abel LEWHE
 - Test Git: Chaima Nafissa Kenouni
+- Test Git : Moise Mulemba
 - Test Git : Divin Virlence DONGMO FEUDJIO
 - Test Git : Malaïka Assondji
