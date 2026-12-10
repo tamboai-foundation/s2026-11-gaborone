@@ -30,3 +30,4 @@ Posez vos questions à votre Team Lead, puis à la formation (contact@tamboai.co
 - Test Git : Moise Mulemba
 - Test Git : Divin Virlence DONGMO FEUDJIO
 - Test Git : Malaïka Assondji
+- Test Git : Koffi Lévis AKALETE
