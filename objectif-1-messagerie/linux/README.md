@@ -30,3 +30,4 @@ Les écrans ne changent pas : votre travail est de **concevoir vos modèles TMod
 - Init et modèle d'exemple : `src/models.h` / `src/models.cpp` (`Note`, `initTModeler()`).
 - ViewModel QML d'exemple : `src/viewmodels.hpp` (`NoteViewModel`, enregistré dans `main.cpp` : `import models 1.0`).
 - `NGOMA_DB_VERSION` : l'incrémenter repart d'une base vide.
+- Test Git : Etienne HAYIMKOUI
