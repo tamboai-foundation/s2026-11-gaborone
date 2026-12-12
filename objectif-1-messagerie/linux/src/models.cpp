@@ -6,6 +6,7 @@
 
 TM_MANAGER(User)
 TM_MANAGER(Conversation)
+TM_MANAGER(ConversationMember)
 TM_MANAGER(Message)
 TM_MANAGER(Reaction)
 

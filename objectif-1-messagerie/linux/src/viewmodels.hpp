@@ -28,6 +28,16 @@ class ConversationViewModel : public TViewModel<Conversation> {
     TM_QML_VM(Conversation, ConversationItem)
 };
 
+class ConversationMemberItem : public TItem<ConversationMember> {
+    Q_OBJECT
+    TM_QML_ITEM
+};
+
+class ConversationMemberViewModel : public TViewModel<ConversationMember> {
+    Q_OBJECT
+    TM_QML_VM(ConversationMember, ConversationMemberItem)
+};
+
 class MessageItem : public TItem<Message> {
     Q_OBJECT
     TM_QML_ITEM

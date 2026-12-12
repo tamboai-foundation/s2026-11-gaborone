@@ -16,6 +16,7 @@ int main(int argc, char *argv[])
     // ViewModels TModeler, utilisables en QML : import models 1.0
     qmlRegisterType<UserViewModel>("models", 1, 0, "UserViewModel");
     qmlRegisterType<ConversationViewModel>("models", 1, 0, "ConversationViewModel");
+    qmlRegisterType<ConversationMemberViewModel>("models", 1, 0, "ConversationMemberViewModel");
     qmlRegisterType<MessageViewModel>("models", 1, 0, "MessageViewModel");
     qmlRegisterType<ReactionViewModel>("models", 1, 0, "ReactionViewModel");
 
