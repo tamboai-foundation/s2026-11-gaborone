@@ -13,8 +13,11 @@ int main(int argc, char *argv[])
     app.setWindowIcon(QIcon(":/ngoma.png"));
     QQuickStyle::setStyle("Basic");
 
-    // ViewModel d'exemple, utilisable en QML : import models 1.0
-    qmlRegisterType<NoteViewModel>("models", 1, 0, "NoteViewModel");
+    // ViewModels TModeler, utilisables en QML : import models 1.0
+    qmlRegisterType<UserViewModel>("models", 1, 0, "UserViewModel");
+    qmlRegisterType<ConversationViewModel>("models", 1, 0, "ConversationViewModel");
+    qmlRegisterType<MessageViewModel>("models", 1, 0, "MessageViewModel");
+    qmlRegisterType<ReactionViewModel>("models", 1, 0, "ReactionViewModel");
 
     QQmlApplicationEngine engine;
     QObject::connect(
