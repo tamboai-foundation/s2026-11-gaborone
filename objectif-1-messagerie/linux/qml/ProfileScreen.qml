@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Ngoma 1.0
 
 // Mon profil (M1 SI, module 1) : modifier mon nom et ma description, voir mes vidéos, me déconnecter, supprimer mon compte.
 Rectangle {
@@ -9,7 +10,7 @@ Rectangle {
     signal logout()
 
     property bool saved: false
-    readonly property var me: MockBridge.user
+    readonly property var me: Account.user
     readonly property var myPosts: { MockBridge.posts; return MockBridge.userPosts(MockBridge.me) }
 
     ScrollView {
@@ -47,6 +48,27 @@ Rectangle {
                     }
                     Label { text: "Nom"; font.bold: true }
                     TextField { id: nameField; Layout.fillWidth: true; text: profile.me ? profile.me.name : "" }
+                    Label { text: "E-mail"; font.bold: true }
+                    TextField {
+                        id: emailField
+                        Layout.fillWidth: true
+                        inputMethodHints: Qt.ImhEmailCharactersOnly
+                        text: profile.me ? profile.me.email : ""
+                    }
+                    Label { text: "Téléphone"; font.bold: true }
+                    TextField {
+                        id: phoneField
+                        Layout.fillWidth: true
+                        inputMethodHints: Qt.ImhDialableCharactersOnly
+                        text: profile.me ? profile.me.phone : ""
+                    }
+                    Label { text: "Avatar (chemin du fichier)"; font.bold: true }
+                    TextField {
+                        id: avatarField
+                        Layout.fillWidth: true
+                        placeholderText: "Facultatif"
+                        text: profile.me && profile.me.avatar ? profile.me.avatar : ""
+                    }
                     Label { text: "Description"; font.bold: true }
                     TextArea {
                         id: bioField
@@ -64,10 +86,19 @@ Rectangle {
                         palette.button: Theme.brand
                         palette.buttonText: "white"
                         onClicked: {
-                            MockBridge.updateProfile(nameField.text, bioField.text)
-                            profile.saved = true
-                            savedTimer.restart()
+                            if (Account.updateProfile(nameField.text, bioField.text, emailField.text, phoneField.text, avatarField.text)) {
+                                profile.saved = true
+                                savedTimer.restart()
+                            }
                         }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: Account.error.length > 0
+                        text: Account.error
+                        color: Theme.negative
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 12
                     }
                     Timer { id: savedTimer; interval: 1500; onTriggered: profile.saved = false }
                 }
@@ -129,6 +160,6 @@ Rectangle {
         modal: true
         standardButtons: Dialog.Cancel | Dialog.Ok
         Label { text: "Cette action est définitive." }
-        onAccepted: { MockBridge.deleteAccount(); profile.logout() }
+        onAccepted: { Account.deleteAccount(); profile.logout() }
     }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Ngoma 1.0
 
 Window {
     id: root
@@ -15,7 +16,7 @@ Window {
     Timer {
         interval: 900
         running: true
-        onTriggered: root.phase = MockBridge.restoreSession() ? "home" : "auth"
+        onTriggered: root.phase = Account.restoreSession() ? "home" : "auth"
     }
 
     Loader {
@@ -25,5 +26,5 @@ Window {
 
     Component { id: splash; SplashScreen {} }
     Component { id: auth; AuthScreen { onDone: root.phase = "home" } }
-    Component { id: home; AppShell { onLogout: { MockBridge.logout(); root.phase = "auth" } } }
+    Component { id: home; AppShell { onLogout: { Account.logout(); root.phase = "auth" } } }
 }

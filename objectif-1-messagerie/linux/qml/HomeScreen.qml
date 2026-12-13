@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Ngoma 1.0
 
 Rectangle {
     id: home
@@ -62,7 +63,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.margins: 16
                     spacing: 10
-                    Avatar { name: MockBridge.user ? MockBridge.user.name : "?"; size: 36 }
+                    Avatar { name: Account.user ? Account.user.name : "?"; size: 36 }
                     Label { text: "Messages"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
                     Button { flat: true; text: "+ Nouveau"; palette.buttonText: Theme.brand; onClicked: newDialog.open() }
                     Button { flat: true; text: "Quitter"; onClicked: home.logout() }

@@ -38,6 +38,12 @@ qt_add_qml_module(appNGoma
         src/models.h
         src/models.cpp
         src/viewmodels.hpp
+        src/passwords.h
+        src/passwords.cpp
+        src/userrepository.h
+        src/userrepository.cpp
+        src/accountbridge.h
+        src/accountbridge.cpp
 )
 
 # TModeler C++ via FetchContent (même schéma que cpp/tests/qtcreator)
@@ -50,6 +56,44 @@ FetchContent_Declare(
     SOURCE_SUBDIR cpp
 )
 FetchContent_MakeAvailable(TModeler)
+
+# --- Correctif TModeler (main) -------------------------------------------
+# La bibliothèque Linux précompilée a été générée avec un membre
+# `tableFields` dans TFilterBuilder, absent de l'en-tête publié. Sans ce
+# membre, la classe a une taille de 40 octets au lieu de 64 et toute requête
+# écrase la mémoire (crash au premier accès aux modèles).
+set(NGOMA_TMODELER_FILTERBUILDER "${TModeler_SOURCE_DIR}/include/ms/TFilterBuilder.h")
+if(EXISTS "${NGOMA_TMODELER_FILTERBUILDER}")
+    file(READ "${NGOMA_TMODELER_FILTERBUILDER}" _ngoma_tfb)
+    if(NOT _ngoma_tfb MATCHES "tableFields")
+        string(REPLACE
+            "#include \"core/Tob.hpp\""
+            "#include \"core/Tob.hpp\"\n#include \"db/Ttable.h\""
+            _ngoma_tfb "${_ngoma_tfb}")
+        string(REPLACE
+            "std::vector<std::vector<std::string>> fieldsKeys;"
+            "std::vector<std::vector<std::string>> fieldsKeys;\n    std::vector<std::vector<TtableField>> tableFields;"
+            _ngoma_tfb "${_ngoma_tfb}")
+        file(WRITE "${NGOMA_TMODELER_FILTERBUILDER}" "${_ngoma_tfb}")
+        message(STATUS "TModeler : TFilterBuilder aligné sur la bibliothèque précompilée")
+    endif()
+endif()
+
+# La bibliothèque précompilée lit `tableFields` pendant la lecture des
+# résultats, mais l'en-tête de Tms.hpp ne le remplit plus. On alimente ce
+# vecteur avec les types réels des champs (TEXT, INTEGER, ...).
+set(NGOMA_TMODELER_TMS "${TModeler_SOURCE_DIR}/include/ms/Tms.hpp")
+if(EXISTS "${NGOMA_TMODELER_TMS}")
+    file(READ "${NGOMA_TMODELER_TMS}" _ngoma_tms)
+    if(NOT _ngoma_tms MATCHES "NGOMA_TABLE_FIELDS_PATCH")
+        string(REPLACE
+            "    builder->addSelect(clause); // on ajoute les colonnes au SELECT global\n}"
+            "    builder->addSelect(clause); // on ajoute les colonnes au SELECT global\n\n    // NGOMA_TABLE_FIELDS_PATCH : la bibliothèque précompilée lit\n    // `tableFields` dans son callback de lecture et pour citer les valeurs\n    // texte du WHERE. L'en-tête publié ne le remplit plus.\n    std::map<std::string, std::string> fieldTypes;\n    for (const auto& entry : tms.modelClass()->getFields()) {\n        if (entry.second.type() == typeid(BaseField*)) {\n            const auto* field = std::any_cast<BaseField*>(entry.second);\n            switch (field->getType()) {\n            case TFtype::INTEGER: fieldTypes[entry.first] = \"INTEGER\"; break;\n            case TFtype::VARCHAR: fieldTypes[entry.first] = \"VARCHAR\"; break;\n            case TFtype::TEXT:    fieldTypes[entry.first] = \"TEXT\";    break;\n            case TFtype::REAL:    fieldTypes[entry.first] = \"REAL\";    break;\n            case TFtype::GEO:     fieldTypes[entry.first] = \"GEO\";     break;\n            case TFtype::BLOB:    fieldTypes[entry.first] = \"BLOB\";    break;\n            }\n        }\n    }\n\n    std::vector<TtableField> tableFields;\n    tableFields.reserve(fields.size());\n    for (const std::string& field : fields) {\n        auto type = fieldTypes.find(field);\n        tableFields.emplace_back(field, type != fieldTypes.end() ? type->second : std::string(\"TEXT\"));\n    }\n    builder->tableFields.push_back(std::move(tableFields));\n}"
+            _ngoma_tms "${_ngoma_tms}")
+        file(WRITE "${NGOMA_TMODELER_TMS}" "${_ngoma_tms}")
+        message(STATUS "TModeler : Tms.hpp alimente tableFields")
+    endif()
+endif()
 
 FetchContent_Declare(
     nlohmann_json
@@ -76,6 +120,28 @@ target_link_libraries(appNGoma
     PRIVATE TModelerQtAdapter
     PUBLIC nlohmann_json::nlohmann_json
 )
+
+# Test de fumée du module utilisateurs (optionnel, désactivé par défaut).
+option(NGOMA_BUILD_SMOKE_TEST "Construire le test du module utilisateurs" OFF)
+if(NGOMA_BUILD_SMOKE_TEST)
+    qt_add_executable(userSmokeTest
+        src/smoke_user.cpp
+        src/models.cpp
+        src/passwords.cpp
+        src/userrepository.cpp
+        src/accountbridge.cpp
+    )
+    target_include_directories(userSmokeTest PRIVATE src)
+    target_link_libraries(userSmokeTest
+        PRIVATE Qt6::Core
+        PRIVATE TModeler
+        PUBLIC nlohmann_json::nlohmann_json
+    )
+    if(NGOMA_SMOKE_TEST_ASAN)
+        target_compile_options(userSmokeTest PRIVATE -fsanitize=address -fno-omit-frame-pointer -g)
+        target_link_options(userSmokeTest PRIVATE -fsanitize=address)
+    endif()
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS appNGoma
