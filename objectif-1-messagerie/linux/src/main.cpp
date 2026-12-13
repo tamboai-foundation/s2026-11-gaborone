@@ -3,6 +3,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 
+#include "InboxService.hpp"
 #include "viewmodels.hpp"
 
 int main(int argc, char *argv[])
