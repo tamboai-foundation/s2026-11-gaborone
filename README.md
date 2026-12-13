@@ -33,3 +33,4 @@ Posez vos questions à votre Team Lead, puis à la formation (contact@tamboai.co
 - Test Git : Koffi Lévis AKALETE
 - Test Git : Etienne HAYIMKOUI
 - Test Git : Mario Michoagan
+- Test Git : Mama Dansira Dembele
