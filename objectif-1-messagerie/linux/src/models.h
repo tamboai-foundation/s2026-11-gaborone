@@ -36,7 +36,9 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// Module 2 - Messagerie (Group 2)
+// Module 2 - Messagerie (InboxService)
+// Modele partage : Conversation, ConversationMember, Message, Reaction
+// ---------------------------------------------------------------------------
 // Decisions validees avec le Team Lead :
 //   - Conversation.createdBy -> User (modele partage de Group 1)
 //   - ConversationMember conserve les reglages personnels par utilisateur
@@ -100,7 +102,6 @@ class Reaction : public TModel<Reaction> {
 };
 
 // Incrementer quand on change volontairement la version de la base.
-// Group 1 a livre la version 2 (User seul) ; ce module ajoute 4 tables -> 3.
 constexpr int NGOMA_DB_VERSION = 3;
 
 void initTModeler();

@@ -13,9 +13,7 @@
 #include "models.h"
 
 // ---------------------------------------------------------------------------
-// InboxService - logique "inbox" du module Messagerie (Group 2).
-//
-// Interface conservee a l'identique de la proposition du coequipier.
+// InboxService - logique "inbox" du module Messagerie .
 // Implementation adaptee a la vraie API TModeler du projet :
 //   - obj.save() / obj.del() au lieu de TModeler::insert / update / removeWhere
 //   - Model::tms.get(id), Model::tms.with(m).filter(...)
