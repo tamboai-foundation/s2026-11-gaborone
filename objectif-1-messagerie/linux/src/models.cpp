@@ -5,6 +5,7 @@
 #include <string>
 
 TM_MANAGER(Note)
+TM_MANAGER(User)
 
 void initTModeler()
 {
