@@ -9,17 +9,15 @@ TM_MANAGER(Note)
 
 TM_MANAGER(User)
 
-
+TM_MANAGER(Conversation)
+TM_MANAGER(ConversationMember)
+TM_MANAGER(Message)
+TM_MANAGER(Reaction)
 
 TM_MANAGER(Post)
 TM_MANAGER(Comment)
 TM_MANAGER(Like)
 
-// Group 2 - Messaging
-TM_MANAGER(Conversation)
-TM_MANAGER(ConversationMember)
-TM_MANAGER(Message)
-TM_MANAGER(Reaction)
 
 
 void initTModeler()
@@ -48,7 +46,7 @@ void initTModeler()
     Comment::tms.all();
     Like::tms.all();
 
-    // Group 2 - Messaging
+    // Messaging
     Conversation::tms.all();
     ConversationMember::tms.all();
     Message::tms.all();
