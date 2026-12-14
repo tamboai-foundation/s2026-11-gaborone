@@ -41,16 +41,16 @@ void initTModeler()
     // Create/initialize tables
     User::tms.all();
 
-
-    Post::tms.all();
-    Comment::tms.all();
-    Like::tms.all();
-
     // Messaging
     Conversation::tms.all();
     ConversationMember::tms.all();
     Message::tms.all();
     Reaction::tms.all();
+
+    Post::tms.all();
+    Comment::tms.all();
+    Like::tms.all();
+
 
     // Keep the existing Note table while the example is still used
     Note::tms.all();
