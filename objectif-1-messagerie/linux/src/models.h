@@ -173,8 +173,7 @@ public:
 
 
 // DATABASE
-// Increment centrally only when a deliberate schema migration/reset is needed
-constexpr int NGOMA_DB_VERSION = 2;
+constexpr int NGOMA_DB_VERSION = 1;
 
 void initTModeler();
 
