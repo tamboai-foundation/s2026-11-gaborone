@@ -23,22 +23,18 @@ class User : public TModel<User> {
               TF(createdAt), TF(updatedAt), TF(deletedAt), TF(isDeleted))
 
 public:
-    TextField fullName = init<TextField>().defaults("").len(120).notNull();
-    TextField bio = init<TextField>().defaults("").len(500);
+    TextField fullName;
+    TextField bio;
+    TextField email;
+    TextField phone;
+    TextField passwordHash;
+    TextField avatarPath;
 
-    // Either email or phone can identify an account
-    // Uniqueness is enforced through partial SQLite indexes
-    TextField email = init<TextField>().defaults("").len(190);
-    TextField phone = init<TextField>().defaults("").len(32);
-
-    TextField passwordHash = init<TextField>().defaults("").len(255).notNull();
-    TextField avatarPath = init<TextField>().defaults("").len(500);
-
-    TimeField createdAt = init<TimeField>().defaults(TimeField::now());
-    TimeField updatedAt = init<TimeField>().defaults(TimeField::now());
+    TimeField createdAt;
+    TimeField updatedAt;
     TimeField deletedAt;
 
-    BoolField isDeleted = init<BoolField>().defaults(false);
+    BoolField isDeleted;
 
     int userId() const { return key().get(); }
 };
