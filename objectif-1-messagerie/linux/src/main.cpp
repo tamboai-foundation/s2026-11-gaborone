@@ -4,6 +4,7 @@
 #include <QQuickStyle>
 
 #include "viewmodels.hpp"
+#include "ReactionService.hpp"
 
 int main(int argc, char *argv[])
 {

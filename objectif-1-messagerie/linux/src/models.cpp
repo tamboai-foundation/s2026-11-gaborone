@@ -15,6 +15,12 @@ TM_MANAGER(Post)
 TM_MANAGER(Comment)
 TM_MANAGER(Like)
 
+// Group 2 - Messaging
+TM_MANAGER(Conversation)
+TM_MANAGER(ConversationMember)
+TM_MANAGER(Message)
+TM_MANAGER(Reaction)
+
 
 void initTModeler()
 {
@@ -41,6 +47,12 @@ void initTModeler()
     Post::tms.all();
     Comment::tms.all();
     Like::tms.all();
+
+    // Group 2 - Messaging
+    Conversation::tms.all();
+    ConversationMember::tms.all();
+    Message::tms.all();
+    Reaction::tms.all();
 
     // Keep the existing Note table while the example is still used
     Note::tms.all();
