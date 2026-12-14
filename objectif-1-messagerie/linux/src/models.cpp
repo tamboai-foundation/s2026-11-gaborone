@@ -39,7 +39,7 @@ void initTModeler()
                   .get());
 
     // Create/initialize tables
-    User::tms.all();
+    //User::tms.all();
 
     // Messaging
     Conversation::tms.all();
