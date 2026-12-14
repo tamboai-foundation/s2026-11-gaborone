@@ -48,6 +48,68 @@ public:
 
 
 
+
+// ---------------------------------------------------------------------------
+// MODULE 2 — MESSAGING (Group 2)
+// ---------------------------------------------------------------------------
+// Decisions validees avec le Team Lead :
+//   - Conversation.createdBy -> User (modele partage de Group 1)
+//   - ConversationMember conserve les reglages personnels par utilisateur
+//   - lastReadAt (TimeField) remplace le compteur unread ; valeur initiale = joinedAt
+//   - Message.edited / Message.deleted restent des BoolField
+//   - unicite (conversation, user) et (message, user, emoji) appliquee dans le repository
+//     (TModeler ne supporte pas les contraintes UNIQUE composites)
+// ---------------------------------------------------------------------------
+
+class Conversation : public TModel<Conversation> {
+    TM_SCHEMA(Conversation, "ngoma.models",
+              TF(title), TF(isGroup), TF(createdBy), TF(createdAt), TF(updatedAt))
+
+    TextField title = init<TextField>().defaults("").len(150);
+    BoolField isGroup = init<BoolField>().defaults(false);
+    ModelField<User> createdBy = init<ModelField<User>>().onDelete(TF::SET_NULL).indexed(true);
+    TimeField createdAt = init<TimeField>().defaults(TimeField::now());
+    TimeField updatedAt = init<TimeField>().defaults(TimeField::now());
+};
+
+class ConversationMember : public TModel<ConversationMember> {
+    TM_SCHEMA(ConversationMember, "ngoma.models",
+              TF(conversation), TF(user), TF(lastReadAt),
+              TF(pinned), TF(muted), TF(archived), TF(joinedAt))
+
+    ModelField<Conversation> conversation = init<ModelField<Conversation>>().onDelete(TF::CASCADE).indexed(true);
+    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE).indexed(true);
+    TimeField lastReadAt = init<TimeField>().defaults(TimeField::now());
+    BoolField pinned = init<BoolField>().defaults(false);
+    BoolField muted = init<BoolField>().defaults(false);
+    BoolField archived = init<BoolField>().defaults(false);
+    TimeField joinedAt = init<TimeField>().defaults(TimeField::now());
+};
+
+class Message : public TModel<Message> {
+    TM_SCHEMA(Message, "ngoma.models",
+              TF(conversation), TF(author), TF(text), TF(time),
+              TF(replyTo), TF(edited), TF(deleted))
+
+    ModelField<Conversation> conversation = init<ModelField<Conversation>>().onDelete(TF::CASCADE).indexed(true);
+    ModelField<User> author = init<ModelField<User>>().onDelete(TF::CASCADE).indexed(true);
+    TextField text = init<TextField>().defaults("").len(5000);
+    TimeField time = init<TimeField>().defaults(TimeField::now());
+    ModelField<Message> replyTo = init<ModelField<Message>>().onDelete(TF::SET_NULL);
+    BoolField edited = init<BoolField>().defaults(false);
+    BoolField deleted = init<BoolField>().defaults(false);
+};
+
+class Reaction : public TModel<Reaction> {
+    TM_SCHEMA(Reaction, "ngoma.models",
+              TF(message), TF(user), TF(emoji), TF(createdAt))
+
+    ModelField<Message> message = init<ModelField<Message>>().onDelete(TF::CASCADE).indexed(true);
+    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE).indexed(true);
+    TextField emoji = init<TextField>().defaults("").len(32).notNull();
+    TimeField createdAt = init<TimeField>().defaults(TimeField::now());
+};
+
 // MODULE 3 — PUBLICATIONS 
 class Post : public TModel<Post> {
     TM_SCHEMA(Post, "ngoma.models",
@@ -122,7 +184,7 @@ public:
 
 // DATABASE
 // Increment centrally only when a deliberate schema migration/reset is needed
-constexpr int NGOMA_DB_VERSION = 1;
+constexpr int NGOMA_DB_VERSION = 2;
 
 void initTModeler();
 
