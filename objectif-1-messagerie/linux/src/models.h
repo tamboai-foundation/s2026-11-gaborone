@@ -45,21 +45,11 @@ public:
 
 
 // MODULE 2 — MESSAGING 
-
-
-
-
-// ---------------------------------------------------------------------------
-// MODULE 2 — MESSAGING (Group 2)
-// ---------------------------------------------------------------------------
-// Decisions validees avec le Team Lead :
 //   - Conversation.createdBy -> User (modele partage de Group 1)
 //   - ConversationMember conserve les reglages personnels par utilisateur
 //   - lastReadAt (TimeField) remplace le compteur unread ; valeur initiale = joinedAt
 //   - Message.edited / Message.deleted restent des BoolField
 //   - unicite (conversation, user) et (message, user, emoji) appliquee dans le repository
-//     (TModeler ne supporte pas les contraintes UNIQUE composites)
-// ---------------------------------------------------------------------------
 
 class Conversation : public TModel<Conversation> {
     TM_SCHEMA(Conversation, "ngoma.models",
