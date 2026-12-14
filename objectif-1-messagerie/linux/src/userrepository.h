@@ -57,7 +57,7 @@ public:
     bool emailExists(const QString &email);
 
     // Jeu de démonstration (section 9 du document de conception) : deux
-    // utilisateurs et plus, adresses @example.com, mot de passe « ngoma ».
+    // utilisateurs et plus, adresses @example.com, mot de passe « ngoma123 ».
     // Retirable : NGOMA_NO_SEED=1 désactive l'amorçage.
     static void seedDemoUsers();
 };

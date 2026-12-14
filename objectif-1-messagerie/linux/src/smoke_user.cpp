@@ -63,6 +63,20 @@ int main(int argc, char *argv[])
     const auto duplicate = repository.signUp(QStringLiteral("Bis"), QStringLiteral("TEST@example.com"), {}, password);
     check(!duplicate.ok(), "e-mail en double refusé");
 
+    const auto duplicatePhone = repository.signUp(QStringLiteral("Tél"), QStringLiteral("tel@example.com"), phone, password);
+    check(!duplicatePhone.ok(), "téléphone en double refusé");
+
+    const auto noPhone1 = repository.signUp(QStringLiteral("Sans téléphone 1"), QStringLiteral("sanstel1@example.com"), {}, password);
+    const auto noPhone2 = repository.signUp(QStringLiteral("Sans téléphone 2"), QStringLiteral("sanstel2@example.com"), {}, password);
+    check(noPhone1.ok() && noPhone2.ok(), "plusieurs comptes sans téléphone acceptés");
+
+    bool emptyPhoneReadable = false;
+    for (const UserDTO &entry : repository.search(QString())) {
+        if (entry.id == noPhone1.user.id)
+            emptyPhoneReadable = entry.phone.isEmpty();
+    }
+    check(emptyPhoneReadable, "annuaire tolère un téléphone vide");
+
     const auto shortPassword = repository.signUp(QStringLiteral("Court"), QStringLiteral("court@example.com"), {}, QStringLiteral("123"));
     check(!shortPassword.ok(), "mot de passe trop court refusé");
 
@@ -128,7 +142,7 @@ int main(int argc, char *argv[])
     check(extended.ok() && extended.user.phone == QStringLiteral("+241000002"), "téléphone modifié");
     check(extended.ok() && extended.user.avatarPath == QStringLiteral("/tmp/avatar.png"), "avatar modifié");
 
-    const auto other = repository.signUp(QStringLiteral("Autre"), QStringLiteral("autre@example.com"), {}, password);
+    const auto other = repository.signUp(QStringLiteral("Autre"), QStringLiteral("autre@example.com"), QStringLiteral("+241000099"), password);
     check(other.ok(), "second compte créé");
     check(!repository.updateProfile(userId,
                                     QStringLiteral("Nom Modifié"),
@@ -138,6 +152,14 @@ int main(int argc, char *argv[])
                                     QStringLiteral("/tmp/avatar.png"),
                                     &error),
           "e-mail déjà pris refusé à la modification");
+    check(!repository.updateProfile(userId,
+                                    QStringLiteral("Nom Modifié"),
+                                    QStringLiteral("Nouvelle bio"),
+                                    QStringLiteral("test@example.com"),
+                                    QStringLiteral("+241000099"),
+                                    QStringLiteral("/tmp/avatar.png"),
+                                    &error),
+          "téléphone déjà pris refusé à la modification");
     check(!repository.updateProfile(userId,
                                     QStringLiteral("Nom Modifié"),
                                     QStringLiteral("Nouvelle bio"),

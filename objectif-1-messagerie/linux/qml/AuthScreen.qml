@@ -101,7 +101,7 @@ Rectangle {
                 color: Theme.grey
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap
-                text: "Compte de démonstration : awa.traore@example.com / ngoma"
+                text: "Compte de démonstration : awa.traore@example.com / ngoma123"
             }
         }
     }

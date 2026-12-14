@@ -20,6 +20,7 @@ constexpr int kMaxName = 120;
 constexpr int kMaxBio = 500;
 constexpr int kMaxPhone = 32;
 constexpr int kMinPassword = 6;
+constexpr auto kDemoPassword = "ngoma123";
 
 QString fromStd(const std::string &value)
 {
@@ -82,8 +83,10 @@ bool clearOptionalFields(int id, bool clearBio, bool clearPhone, bool clearAvata
     QStringList assignments;
     if (clearBio)
         assignments << QStringLiteral("bio = ''");
+    // `phone` est unique : une chaîne vide serait refusée dès le deuxième
+    // compte sans téléphone. On écrit NULL, valeur admise plusieurs fois.
     if (clearPhone)
-        assignments << QStringLiteral("phone = ''");
+        assignments << QStringLiteral("phone = NULL");
     if (clearAvatar)
         assignments << QStringLiteral("avatarPath = ''");
 
@@ -132,6 +135,24 @@ bool emailUsedByOther(const QString &email, int id)
     const Tlist<User> found = User::tms.with(probe)
                                   .lazy()
                                   .filter(probe.email == normalized)
+                                  .build();
+    for (const User &user : found) {
+        if (user.key().get() != id && isActive(user))
+            return true;
+    }
+    return false;
+}
+
+bool phoneUsedByOther(const QString &phone, int id)
+{
+    const QString normalized = phone.trimmed();
+    if (normalized.isEmpty())
+        return false;
+
+    User probe;
+    const Tlist<User> found = User::tms.with(probe)
+                                  .lazy()
+                                  .filter(probe.phone == filterText(toStd(normalized)))
                                   .build();
     for (const User &user : found) {
         if (user.key().get() != id && isActive(user))
@@ -194,6 +215,8 @@ UserRepository::Result UserRepository::signUp(const QString &fullName,
         return {{}, QStringLiteral("Le mot de passe doit contenir au moins 6 caractères.")};
     if (emailExists(normalizedEmail))
         return {{}, QStringLiteral("Cet e-mail est déjà utilisé.")};
+    if (phoneUsedByOther(normalizedPhone, 0))
+        return {{}, QStringLiteral("Ce numéro de téléphone est déjà utilisé.")};
 
     User user;
     user.fullName = toStd(name);
@@ -363,6 +386,12 @@ bool UserRepository::updateProfile(int id,
         return false;
     }
 
+    if (phoneUsedByOther(normalizedPhone, id)) {
+        if (error)
+            *error = QStringLiteral("Ce numéro de téléphone est déjà utilisé.");
+        return false;
+    }
+
     user.fullName = toStd(name);
     user.bio = toStd(description);
     user.email = toStd(normalizedEmail);
@@ -472,7 +501,7 @@ void UserRepository::seedDemoUsers()
         const auto result = repository.signUp(QString::fromUtf8(seed.name),
                                               QString::fromUtf8(seed.email),
                                               QString::fromUtf8(seed.phone),
-                                              QStringLiteral("ngoma"));
+                                              QString::fromLatin1(kDemoPassword));
         if (!result.ok())
             qWarning("Seed utilisateur ignoré (%s) : %s",
                      seed.email,

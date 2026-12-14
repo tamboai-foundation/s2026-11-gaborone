@@ -28,12 +28,12 @@ class User : public TModel<User> {
 public:
     TextField fullName = init<TextField>().defaults("").len(120).notNull();
     TextField bio = init<TextField>().defaults("").len(500);
-    // `unique` crée déjà un index unique sous SQLite. La contrainte `indexed`
-    // de TModeler n'est pas utilisée : la bibliothèque précompilée émet un
-    // `INDEX` en ligne dans le CREATE TABLE, que SQLite refuse. L'index du
-    // téléphone est créé par initTModeler() (voir ensureUserIndexes).
+    // `unique` crée un index unique sous SQLite. Un champ texte vide est
+    // stocké comme NULL, donc plusieurs comptes peuvent rester sans
+    // téléphone, tandis qu'un numéro renseigné ne peut appartenir qu'à un
+    // seul compte.
     TextField email = init<TextField>().defaults("").len(190).unique().notNull();
-    TextField phone = init<TextField>().defaults("").len(32);
+    TextField phone = init<TextField>().defaults("").len(32).unique();
     TextField passwordHash = init<TextField>().defaults("").len(255).notNull();
     TextField avatarPath = init<TextField>().defaults("").len(500);
     TimeField createdAt = init<TimeField>().defaults(TimeField::now());
@@ -45,8 +45,10 @@ public:
     int userId() const { return key().get(); }
 };
 
-// Incrémenter pour repartir d'une base vide.
-constexpr int NGOMA_DB_VERSION = 2;
+// Incrémenter uniquement si une colonne existante change de type ou
+// disparaît. Ajouter une table (comme `User`) ne nécessite pas de reset :
+// la table est créée à la première utilisation.
+constexpr int NGOMA_DB_VERSION = 1;
 
 void initTModeler();
 

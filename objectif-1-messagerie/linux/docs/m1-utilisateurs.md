@@ -28,7 +28,7 @@ Les conversations, messages et publications restent simulés
 | `fullName` | `TEXT(120)` | obligatoire | Nom affiché |
 | `bio` | `TEXT(500)` | facultatif | Description publique |
 | `email` | `TEXT(190)` | unique, requis, minuscules | Identifiant principal |
-| `phone` | `TEXT(32)` | indexé | Identifiant alternatif |
+| `phone` | `TEXT(32)` | unique, facultatif | Identifiant alternatif |
 | `passwordHash` | `TEXT(255)` | requis | Hachage salé, jamais en clair |
 | `avatarPath` | `TEXT(500)` | facultatif | Chemin relatif du média |
 | `createdAt` | `DATETIME` | defaut = maintenant | Date d'inscription |
@@ -39,7 +39,12 @@ Les conversations, messages et publications restent simulés
 Remarques :
 
 - `email` est normalisé en minuscules avant stockage et avant comparaison.
-- `email` est déclaré `unique` : SQLite crée automatiquement un index unique.
+- `email` et `phone` sont déclarés `unique` : SQLite crée automatiquement
+  un index unique pour chacun.
+- Un téléphone vide est stocké comme `NULL`, ce qui autorise plusieurs
+  comptes sans téléphone tout en interdisant qu'un numéro renseigné soit
+  partagé. Un numéro déjà utilisé est refusé par `UserRepository` avec un
+  message explicite.
 - La clé primaire TModeler est le champ technique `_id`, accessible par
   `key()` ; le champ public `id` est fourni par `TModel`.
 - `passwordHash` contient `pbkdf2_sha256$<itérations>$<sel>$<hash>` (voir
@@ -86,7 +91,7 @@ public:
     TextField fullName = init<TextField>().defaults("").len(120).notNull();
     TextField bio = init<TextField>().defaults("").len(500);
     TextField email = init<TextField>().defaults("").len(190).unique().notNull();
-    TextField phone = init<TextField>().defaults("").len(32);
+    TextField phone = init<TextField>().defaults("").len(32).unique();
     TextField passwordHash = init<TextField>().defaults("").len(255).notNull();
     TextField avatarPath = init<TextField>().defaults("").len(500);
     TimeField createdAt = init<TimeField>().defaults(TimeField::now());
@@ -100,20 +105,21 @@ public:
 
 La déclaration complète se trouve dans `src/models.h`, l'enregistrement du
 gestionnaire `TM_MANAGER(User)` et l'initialisation de la base dans
-`src/models.cpp`. `NGOMA_DB_VERSION` vaut `2` : l'incrémenter repart d'une
-base vide.
+`src/models.cpp`. `NGOMA_DB_VERSION` reste à `1` : ajouter une nouvelle
+table ne nécessite pas de reset (document de conception, §6.3) ; il faut
+l'incrémenter uniquement si une colonne existante change de type ou
+disparaît.
 
-> **Important (bibliothèque TModeler précompilée).** La contrainte
-> `indexed()` de TModeler produit un `INDEX` en ligne dans le `CREATE TABLE`,
-> que SQLite refuse. Elle n'est donc pas utilisée : l'index unique de
-> `email` vient de `unique()`, et l'index non unique de `phone` est créé par
-> `initTModeler()` avec `CREATE INDEX IF NOT EXISTS`.
+> **Note (bibliothèque TModeler précompilée).** La contrainte `indexed()`
+> produit un `INDEX` en ligne dans le `CREATE TABLE`, que SQLite refuse.
+> L'unicité de `email` et de `phone` passe donc par `unique()`, qui génère
+> un index unique valide ; aucun index supplémentaire n'est créé à la main.
 
 ## 5. Règles de gestion
 
 | Règle | Application dans le code |
 | --- | --- |
-| BR-01 : un e-mail = au plus un compte actif, stocké en minuscules | `UserRepository::signUp` et `updateProfile` valident, normalisent et vérifient l'unicité |
+| BR-01 : un e-mail et un téléphone = au plus un compte actif, e-mail stocké en minuscules | `UserRepository::signUp` et `updateProfile` valident, normalisent et vérifient l'unicité des deux identifiants |
 | BR-02 : mot de passe haché et salé, jamais en clair | `src/passwords.cpp` (PBKDF2-HMAC-SHA256, 120 000 itérations) |
 | BR-03 : seul le propriétaire modifie son profil, nom non vide | `AccountBridge::updateProfile` travaille sur `m_user.id`, `UserRepository` valide |
 | BR-18 : suppression douce avec anonymisation | `UserRepository::softDelete` |
@@ -122,6 +128,8 @@ base vide.
 Critères d'acceptation couverts par le test de fumée :
 
 - inscription avec e-mail déjà utilisé → message d'erreur explicite ;
+- inscription avec téléphone déjà utilisé → message d'erreur explicite ;
+- plusieurs comptes sans téléphone restent possibles ;
 - mauvais mot de passe → pas de session ;
 - modification du profil visible immédiatement après rechargement ;
 - compte supprimé : connexion refusée et absent de la recherche ;
@@ -133,7 +141,7 @@ Critères d'acceptation couverts par le test de fumée :
 
 | Fichier | Contenu |
 | --- | --- |
-| `src/models.h` / `src/models.cpp` | Entité `User`, création de la table et des index |
+| `src/models.h` / `src/models.cpp` | Entité `User` et enregistrement du gestionnaire |
 | `src/passwords.h` / `src/passwords.cpp` | Hachage et vérification PBKDF2 |
 | `src/userrepository.h` / `src/userrepository.cpp` | Règles métier, recherche, suppression douce, jeu de démonstration |
 | `src/accountbridge.h` / `src/accountbridge.cpp` | Singleton QML `Account` (session, profil, annuaire) |
@@ -181,8 +189,9 @@ messages.
 ## 7. Compatibilité avec la bibliothèque TModeler
 
 La bibliothèque Linux précompilée de TModeler ne correspond pas exactement
-aux en-têtes publiés sur la branche `main`. Trois correctifs sont appliqués
-automatiquement par `CMakeLists.txt` après `FetchContent` :
+aux en-têtes publiés sur la branche `main`. Deux correctifs sont appliqués
+automatiquement par `CMakeLists.txt` après `FetchContent`, et trois limites
+sont contournées dans le code applicatif :
 
 1. **`TFilterBuilder`** : ajout du membre `tableFields`, attendu par la
    bibliothèque (sinon la classe fait 40 octets au lieu de 64 et les requêtes
@@ -197,9 +206,15 @@ automatiquement par `CMakeLists.txt` après `FetchContent` :
    `UPDATE`, ce qui empêcherait d'effacer une bio, un téléphone ou un avatar.
    `UserRepository` remet ces colonnes à zéro avec une requête SQL ciblée
    après l'enregistrement (et lors de l'anonymisation d'une suppression).
+   Comme `phone` est unique, la remise à zéro écrit `NULL` (et non `''`) :
+   plusieurs comptes peuvent ainsi rester sans téléphone.
+5. **Chemin de la base** : la bibliothèque ignore `dbDir` et ouvre `dbName`
+   tel quel, ce qui créait une base dans le répertoire courant (et donc des
+   copies selon l'endroit de lancement). `initTModeler()` passe désormais un
+   chemin absolu sous `AppDataLocation`.
 
-Ces correctifs sont idempotents : une nouvelle configuration les réapplique
-si nécessaire, sans dupliquer le code.
+Les correctifs 1 et 2 sont idempotents : une nouvelle configuration les
+réapplique si nécessaire, sans dupliquer le code.
 
 ## 8. Construire et tester
 
@@ -220,9 +235,10 @@ QT_QPA_PLATFORM=offscreen QT_ASSUME_STDERR_HAS_CONSOLE=1 ./build/userSmokeTest
 `QT_ASSUME_STDERR_HAS_CONSOLE=1` est nécessaire lorsque la sortie standard
 n'est pas un terminal (Qt 6.12 n'affiche sinon ni `qInfo` ni `qCritical`).
 
-Jeu de démonstration : cinq comptes `@example.com`, mot de passe `ngoma`
-(par exemple `awa.traore@example.com`). Le définir à `NGOMA_NO_SEED=1` pour
-désactiver l'amorçage.
+Jeu de démonstration : cinq comptes `@example.com`, mot de passe `ngoma123`
+(par exemple `awa.traore@example.com`). Les identifiants sont uniques :
+e-mail et téléphone. Le définir à `NGOMA_NO_SEED=1` pour désactiver
+l'amorçage.
 
 ## 9. Limites et suites
 

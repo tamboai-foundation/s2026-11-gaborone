@@ -4,6 +4,7 @@
 #include <QQuickStyle>
 
 #include "accountbridge.h"
+#include "models.h"
 #include "userrepository.h"
 #include "viewmodels.hpp"
 

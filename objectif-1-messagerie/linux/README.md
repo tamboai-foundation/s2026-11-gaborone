@@ -17,6 +17,8 @@ version `v3.11.2` de `nlohmann_json` utilisée par TModeler.
 
 TModeler C++ est récupéré par FetchContent (`https://github.com/TTT-GH/TModeler.git`, branche `main`, sous-dossier `cpp`), comme dans `cpp/tests/qtcreator`. La bibliothèque Linux précompilée ne correspondant pas exactement aux en-têtes publiés, `CMakeLists.txt` applique automatiquement deux correctifs idempotents (`TFilterBuilder::tableFields`, alimentation de `tableFields` dans `Tms.hpp`) ; voir `docs/m1-utilisateurs.md`, section 7.
 
+Comptes de démonstration : `awa.traore@example.com` (ou son téléphone) avec le mot de passe `ngoma123`. `NGOMA_NO_SEED=1` désactive l'amorçage.
+
 Test de fumée du module utilisateurs :
 ```
 cmake -S . -B build -DNGOMA_BUILD_SMOKE_TEST=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -42,5 +44,5 @@ Les écrans ne changent pas : votre travail est de **concevoir vos modèles TMod
 ## TModeler
 - Init et modèle d'exemple : `src/models.h` / `src/models.cpp` (`Note`, `initTModeler()`).
 - ViewModel QML d'exemple : `src/viewmodels.hpp` (`NoteViewModel`, enregistré dans `main.cpp` : `import models 1.0`).
-- `NGOMA_DB_VERSION` : l'incrémenter repart d'une base vide.
+- `NGOMA_DB_VERSION` : à incrémenter seulement si une colonne existante change de type ou disparaît (une nouvelle table, comme `User`, n'en a pas besoin).
 - Test Git : Etienne HAYIMKOUI
