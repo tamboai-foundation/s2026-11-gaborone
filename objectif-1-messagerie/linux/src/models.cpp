@@ -28,12 +28,12 @@ void createIndex(const std::string& dbId, const char* sql)
 }
 
 
-void initTModeler()
+void initTModeler(const QString& dbDir)
 {
     // Create the application database directory.
-    const QString dir =
-        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-        + "/db";
+    const QString dir = dbDir.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/db"
+        : dbDir;
 
     QDir().mkpath(dir);
 

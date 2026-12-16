@@ -29,7 +29,7 @@ Rectangle {
         snapMode: ListView.SnapOneItem
         boundsBehavior: Flickable.StopAtBounds
         clip: true
-        model: videos.mineOnly ? MockBridge.userPosts(MockBridge.me) : MockBridge.feed()
+        model: videos.mineOnly ? Bridge.userPosts(Bridge.me) : Bridge.feed()
 
         delegate: Rectangle {
             id: page
@@ -86,14 +86,14 @@ Rectangle {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 20
                     spacing: 8
-                    Avatar { name: MockBridge.authorName(page.modelData.authorId); size: 32 }
-                    Label { anchors.verticalCenter: parent.verticalCenter; color: "white"; font.bold: true; text: MockBridge.authorName(page.modelData.authorId) }
+                    Avatar { name: Bridge.authorName(page.modelData.authorId); size: 32 }
+                    Label { anchors.verticalCenter: parent.verticalCenter; color: "white"; font.bold: true; text: Bridge.authorName(page.modelData.authorId) }
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         color: "white"
                         opacity: 0.7
                         font.pixelSize: 12
-                        text: MockBridge.timeAgo(page.modelData.time) + (page.modelData.edited ? " · modifié" : "")
+                        text: Bridge.timeAgo(page.modelData.time) + (page.modelData.edited ? " · modifié" : "")
                     }
                 }
             }
@@ -109,8 +109,8 @@ Rectangle {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         font.pixelSize: 30
-                        text: page.modelData.likes.indexOf(MockBridge.me) >= 0 ? "❤️" : "🤍"
-                        MouseArea { anchors.fill: parent; onClicked: MockBridge.toggleLike(page.modelData.id) }
+                        text: page.modelData.likes.indexOf(Bridge.me) >= 0 ? "❤️" : "🤍"
+                        MouseArea { anchors.fill: parent; onClicked: Bridge.toggleLike(page.modelData.id) }
                     }
                     Label { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.bold: true; font.pixelSize: 12; text: page.modelData.likes.length }
                 }
@@ -122,10 +122,10 @@ Rectangle {
                         text: "💬"
                         MouseArea { anchors.fill: parent; onClicked: videos.commentsFor = page.modelData.id }
                     }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.bold: true; font.pixelSize: 12; text: MockBridge.commentCount(page.modelData.id) }
+                    Label { anchors.horizontalCenter: parent.horizontalCenter; color: "white"; font.bold: true; font.pixelSize: 12; text: Bridge.commentCount(page.modelData.id) }
                 }
                 Label {
-                    visible: page.modelData.authorId === MockBridge.me
+                    visible: page.modelData.authorId === Bridge.me
                     anchors.horizontalCenter: parent.horizontalCenter
                     color: "white"
                     font.pixelSize: 30
@@ -134,7 +134,7 @@ Rectangle {
                     Menu {
                         id: postMenu
                         MenuItem { text: "Modifier la légende"; onTriggered: { editDialog.postId = page.modelData.id; editField.text = page.modelData.caption; editDialog.open() } }
-                        MenuItem { text: "Supprimer la vidéo"; onTriggered: MockBridge.removePost(page.modelData.id) }
+                        MenuItem { text: "Supprimer la vidéo"; onTriggered: Bridge.removePost(page.modelData.id) }
                     }
                 }
             }
@@ -193,7 +193,7 @@ Rectangle {
 
             property int replyTo: 0
             property int editing: 0
-            readonly property var all: videos.commentsFor !== 0 ? MockBridge.commentsOf(videos.commentsFor) : []
+            readonly property var all: videos.commentsFor !== 0 ? Bridge.commentsOf(videos.commentsFor) : []
             function visibleOnes() {
                 return all.filter(function (c) {
                     return !c.deleted || all.some(function (r) { return r.parentId === c.id && !r.deleted })
@@ -204,11 +204,11 @@ Rectangle {
             function submit() {
                 var value = commentField.text.trim()
                 if (value === "") return
-                if (editing) MockBridge.editComment(editing, value)
+                if (editing) Bridge.editComment(editing, value)
                 else {
                     var parent = 0
                     all.forEach(function (c) { if (c.id === replyTo) parent = c.parentId ? c.parentId : c.id })
-                    MockBridge.addComment(videos.commentsFor, value, parent)
+                    Bridge.addComment(videos.commentsFor, value, parent)
                 }
                 commentField.text = ""; replyTo = 0; editing = 0
             }
@@ -221,7 +221,7 @@ Rectangle {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.margins: 12
-                    Label { Layout.fillWidth: true; font.bold: true; text: "Commentaires (" + MockBridge.commentCount(videos.commentsFor) + ")" }
+                    Label { Layout.fillWidth: true; font.bold: true; text: "Commentaires (" + Bridge.commentCount(videos.commentsFor) + ")" }
                     Button { flat: true; text: "✕"; onClicked: videos.commentsFor = 0 }
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.hairline }
@@ -312,7 +312,7 @@ Rectangle {
                     text: "Publier"
                     enabled: publishDialog.mediaPath !== "" || publishCaption.text.trim() !== ""
                     onClicked: {
-                        MockBridge.publish(publishCaption.text, publishDialog.mediaPath)
+                        Bridge.publish(publishCaption.text, publishDialog.mediaPath)
                         publishDialog.close()
                         videos.mineOnly = false
                         feed.positionViewAtBeginning()
@@ -337,7 +337,7 @@ Rectangle {
             RowLayout {
                 Layout.alignment: Qt.AlignRight
                 Button { flat: true; text: "Annuler"; onClicked: editDialog.close() }
-                Button { text: "Enregistrer"; onClicked: { MockBridge.editPost(editDialog.postId, editField.text); editDialog.close() } }
+                Button { text: "Enregistrer"; onClicked: { Bridge.editPost(editDialog.postId, editField.text); editDialog.close() } }
             }
         }
     }

@@ -10,11 +10,11 @@ Rectangle {
     property var editing: null
     property var replyTo: null
     readonly property var conv: {
-        var list = MockBridge.conversations
+        var list = Bridge.conversations
         for (var i = 0; i < list.length; i++) if (list[i].id === conversationId) return list[i]
         return null
     }
-    readonly property var messages: MockBridge.messages.filter(function (m) { return m.conversationId === conversationId })
+    readonly property var messages: Bridge.messages.filter(function (m) { return m.conversationId === conversationId })
 
     function hour(t) { return Qt.formatTime(new Date(t), "HH:mm") }
     function byId(id) {
@@ -24,8 +24,8 @@ Rectangle {
     function submit() {
         var text = input.text.trim()
         if (!text.length) return
-        if (editing) MockBridge.edit(editing.id, text)
-        else MockBridge.send(conversationId, text, replyTo ? replyTo.id : 0)
+        if (editing) Bridge.edit(editing.id, text)
+        else Bridge.send(conversationId, text, replyTo ? replyTo.id : 0)
         input.text = ""
         editing = null
         replyTo = null
@@ -48,9 +48,9 @@ Rectangle {
                 Button { flat: true; text: "⋮"; font.pixelSize: 20; onClicked: headerMenu.open()
                     Menu {
                         id: headerMenu
-                        MenuItem { text: view.conv && view.conv.pinned ? "Désépingler" : "Épingler"; onTriggered: MockBridge.setPinned(view.conversationId, !view.conv.pinned) }
-                        MenuItem { text: view.conv && view.conv.muted ? "Réactiver les notifications" : "Mettre en sourdine"; onTriggered: MockBridge.setMuted(view.conversationId, !view.conv.muted) }
-                        MenuItem { text: view.conv && view.conv.archived ? "Désarchiver" : "Archiver"; onTriggered: MockBridge.setArchived(view.conversationId, !view.conv.archived) }
+                        MenuItem { text: view.conv && view.conv.pinned ? "Désépingler" : "Épingler"; onTriggered: Bridge.setPinned(view.conversationId, !view.conv.pinned) }
+                        MenuItem { text: view.conv && view.conv.muted ? "Réactiver les notifications" : "Mettre en sourdine"; onTriggered: Bridge.setMuted(view.conversationId, !view.conv.muted) }
+                        MenuItem { text: view.conv && view.conv.archived ? "Désarchiver" : "Archiver"; onTriggered: Bridge.setArchived(view.conversationId, !view.conv.archived) }
                     }
                 }
             }
@@ -71,7 +71,7 @@ Rectangle {
             delegate: Item {
                 id: msg
                 required property var modelData
-                readonly property bool mine: modelData.authorId === MockBridge.me
+                readonly property bool mine: modelData.authorId === Bridge.me
                 readonly property var quoted: modelData.replyToId ? view.byId(modelData.replyToId) : null
                 width: ListView.view.width
                 height: bubble.height + (reactions.visible ? reactions.height + 2 : 0)
@@ -126,13 +126,13 @@ Rectangle {
                                 delegate: ToolButton {
                                     required property string modelData
                                     text: modelData
-                                    onClicked: { MockBridge.react(msg.modelData.id, modelData); msgMenu.close() }
+                                    onClicked: { Bridge.react(msg.modelData.id, modelData); msgMenu.close() }
                                 }
                             }
                         }
                         MenuItem { text: "Répondre"; onTriggered: { view.editing = null; view.replyTo = msg.modelData } }
                         MenuItem { visible: msg.mine; height: visible ? implicitHeight : 0; text: "Modifier"; onTriggered: { view.replyTo = null; view.editing = msg.modelData; input.text = msg.modelData.text } }
-                        MenuItem { visible: msg.mine; height: visible ? implicitHeight : 0; text: "Supprimer"; onTriggered: MockBridge.remove(msg.modelData.id) }
+                        MenuItem { visible: msg.mine; height: visible ? implicitHeight : 0; text: "Supprimer"; onTriggered: Bridge.remove(msg.modelData.id) }
                     }
                 }
 

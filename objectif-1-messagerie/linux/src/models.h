@@ -3,6 +3,7 @@
 #define MODELS_H
 
 #include <QObject>
+#include <QString>
 #include <model/TModel.hpp>
 
 // EXISTING EXAMPLE MODEL
@@ -104,7 +105,7 @@ class Reaction : public TModel<Reaction> {
 class Post : public TModel<Post> {
     TM_SCHEMA(Post, "ngoma.models",
               TF(author), TF(caption), TF(mediaType),
-              TF(mediaPath), TF(createdAt), TF(updatedAt))
+              TF(mediaPath), TF(createdAt), TF(updatedAt), TF(edited))
 
 public:
     ModelField<User> author =
@@ -123,13 +124,17 @@ public:
 
     TimeField updatedAt =
         init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+
+    // Set once the caption is modified, same behaviour as Message
+    BoolField edited = init<BoolField>().defaults(false);
 };
 
 
 class Comment : public TModel<Comment> {
     TM_SCHEMA(Comment, "ngoma.models",
               TF(post), TF(author), TF(parentComment),
-              TF(content), TF(createdAt), TF(updatedAt))
+              TF(content), TF(createdAt), TF(updatedAt),
+              TF(edited), TF(deleted))
 
 public:
     ModelField<Post> post =
@@ -149,6 +154,10 @@ public:
 
     TimeField updatedAt =
         init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+
+    // Editing / soft deletion, same behaviour as Message
+    BoolField edited = init<BoolField>().defaults(false);
+    BoolField deleted = init<BoolField>().defaults(false);
 };
 
 
@@ -173,8 +182,11 @@ public:
 
 
 // DATABASE
-constexpr int NGOMA_DB_VERSION = 1;
+// 2: Comment.edited / Comment.deleted
+// 3: Post.edited
+constexpr int NGOMA_DB_VERSION = 3;
 
-void initTModeler();
+// dbDir empty: default user data directory (QStandardPaths).
+void initTModeler(const QString& dbDir = QString());
 
 #endif 
