@@ -4,32 +4,21 @@
 #include <QStandardPaths>
 #include <string>
 
-// Register all models
 TM_MANAGER(Note)
-
 TM_MANAGER(User)
-
 TM_MANAGER(Conversation)
 TM_MANAGER(ConversationMember)
 TM_MANAGER(Message)
 TM_MANAGER(Reaction)
-
 TM_MANAGER(Post)
 TM_MANAGER(Comment)
 TM_MANAGER(Like)
 
-
-
 void initTModeler()
 {
-    // Create the application database directory.
-    const QString dir =
-        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-        + "/db";
-
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/db";
     QDir().mkpath(dir);
 
-    // Initialize SQLite and register the shared model package
     TModeler::start()
         .init(Tdb::Builder()
                   .type(Tdb::Type::SQLITE)
@@ -38,24 +27,7 @@ void initTModeler()
                   .accept("ngoma.models")
                   .get());
 
-    // Create/initialize tables
-    //User::tms.all();
 
-    // Messaging
-    Conversation::tms.all();
-    ConversationMember::tms.all();
-    Message::tms.all();
-    Reaction::tms.all();
-
-    Post::tms.all();
-    Comment::tms.all();
-    Like::tms.all();
-
-
-    // Keep the existing Note table while the example is still used
-    Note::tms.all();
-
-    // Unique email index: multiple empty values are allowed
     TModeler::start()
         .geTdb(User::tms.dbId())
         .executeSQL(
@@ -64,8 +36,6 @@ void initTModeler()
             "ON ngoma_models_User(email) "
             "WHERE email IS NOT NULL AND email <> ''"
         );
-
-    // Unique phone index: multiple empty values are allowed
     TModeler::start()
         .geTdb(User::tms.dbId())
         .executeSQL(
