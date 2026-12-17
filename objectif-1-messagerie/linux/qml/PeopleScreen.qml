@@ -10,7 +10,7 @@ Rectangle {
 
     property string query: ""
     property int selectedId: 0
-    readonly property var selectedUser: { MockBridge.user; return MockBridge.userById(selectedId) }
+    readonly property var selectedUser: { Bridge.user; return Bridge.userById(selectedId) }
 
     RowLayout {
         anchors.fill: parent
@@ -46,7 +46,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    model: MockBridge.users(people.query)
+                    model: Bridge.users(people.query)
                     delegate: Rectangle {
                         required property var modelData
                         width: list.width
@@ -65,7 +65,7 @@ Rectangle {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     font.bold: true
-                                    text: modelData.name + (modelData.id === MockBridge.me ? " (vous)" : "")
+                                    text: modelData.name + (modelData.id === Bridge.me ? " (vous)" : "")
                                 }
                                 Label {
                                     Layout.fillWidth: true
@@ -123,7 +123,7 @@ Rectangle {
                         }
                         Button {
                             Layout.alignment: Qt.AlignHCenter
-                            visible: !!people.selectedUser && people.selectedUser.id !== MockBridge.me
+                            visible: !!people.selectedUser && people.selectedUser.id !== Bridge.me
                             text: "Écrire un message"
                             palette.button: Theme.brand
                             palette.buttonText: "white"
@@ -151,7 +151,7 @@ Rectangle {
                     orientation: ListView.Horizontal
                     spacing: 12
                     clip: true
-                    model: people.selectedUser ? MockBridge.userPosts(people.selectedUser.id) : []
+                    model: people.selectedUser ? Bridge.userPosts(people.selectedUser.id) : []
                     delegate: PostMiniature { required property var modelData; post: modelData }
                 }
                 Item { Layout.fillHeight: true }

@@ -20,11 +20,25 @@ Barre d'onglets à gauche : **Messages**, **Vidéos**, **Personnes**, **Profil**
 2. **Conversations et messages** : liste des conversations (recherche, filtres, épingler, sourdine, archiver), conversation (envoi, réponse, modification, suppression, réactions).
 3. **Publications vidéo et interactions**, façon TikTok : **Vidéos** (fil à défilement vertical page par page), publier (photo ou vidéo, facultatives, + légende ; une légende seule est acceptée), modifier la légende, supprimer, j'aime, commentaires et réponses (aimer, modifier, supprimer les siens), publications des autres, onglet « Mes vidéos ». La lecture de la vidéo n'est pas incluse : à ajouter avec Qt Multimedia (`MediaPlayer` / `VideoOutput`) sur `mediaPath`.
 
-## Mocks (niveau ui-bridge-TModeler)
-`qml/MockBridge.qml` : singleton QML (compte + messagerie, tout identifiant est accepté). Toute l'UI passe par lui.
-Pour passer à TModeler : fournir un pont avec les mêmes propriétés et fonctions, adossé aux `TViewModel`.
+## Architecture (interface ↔ modèles TModeler)
+L'interface QML ne parle qu'au singleton `Bridge` (`src/NgomaBridge.h` / `src/NgomaBridge.cpp`, `QML_NAMED_ELEMENT(Bridge)` + `QML_SINGLETON`). Il expose les mêmes propriétés et fonctions que l'ancien mock (`qml/MockBridge.qml`, conservé comme référence mais hors build) et s'appuie sur des services header-only de `src/services/` :
 
-Les écrans ne changent pas : votre travail est de **concevoir vos modèles TModeler** (utilisateur, conversation, message, publication, commentaire, j'aime) puis de fournir un pont (mêmes propriétés et fonctions que `MockBridge.qml`) adossé à ces modèles. Les photos et vidéos choisies dans l'interface sont des fichiers : à enregistrer comme médias TModeler.
+- `AuthService` : inscription / connexion (mot de passe salé + SHA-256), session dans `QSettings`, modification du profil, suppression douce du compte.
+- `UserService`, `ConversationService`, `MessageService`, `PostService`, `CommentService`, `LikeService` : lectures et écritures sur les modèles de `src/models.h` (les compteurs de non-lus viennent de `ConversationMember.lastReadAt`, les j'aime ciblent une publication ou un commentaire).
+- `SeedService` : comptes de démonstration, publications et conversations d'accueil créés sur une base vide.
+- `TimeUtils` / `PasswordHasher` : horodatage en millisecondes pour QML et hachage des mots de passe.
+
+Les propriétés (`user`, `me`, `conversations`, `messages`, `posts`, `comments`) sont calculées à la demande ; chaque écriture émet les signaux de changement correspondants.
+
+## Comptes de démonstration
+Mot de passe commun : `demo1234`.
+`awa@ngoma.app`, `kofi@ngoma.app`, `fatou@ngoma.app`, `moussa@ngoma.app`, `aicha@ngoma.app`.
+
+## Tests
+```
+ctest --test-dir build --output-on-failure
+```
+`tests/tests.cpp` vérifie sans fenêtre, sur une base temporaire, les services et le contrat du pont : inscription/connexion, conversations (non-lus, épinglage, sourdine), messages (réponse, édition, réaction, suppression), publications, commentaires, j'aime et suppression de compte.
 
 ## TModeler
 - Init et modèle d'exemple : `src/models.h` / `src/models.cpp` (`Note`, `initTModeler()`).
