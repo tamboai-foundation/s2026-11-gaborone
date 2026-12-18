@@ -6,6 +6,9 @@
 #include <QString>
 #include <model/TModel.hpp>
 
+// TModeler C++ (Eclipse) : mêmes packages qu'en Kotlin (ai.tambo.tmodeler.*)
+using namespace ai::tambo::tmodeler;
+
 // EXISTING EXAMPLE MODEL
 class Note : public TModel<Note> {
     TM_SCHEMA(Note, "ngoma.models", TF(title), TF(content))
