@@ -46,9 +46,8 @@ include(FetchContent)
 
 FetchContent_Declare(
     TModeler
-    GIT_REPOSITORY https://github.com/TTT-GH/TModeler.git
-    GIT_TAG main
-    SOURCE_SUBDIR cpp
+    GIT_REPOSITORY https://github.com/eclipse-tmodeler/tmodeler-cpp.git
+    GIT_TAG v1.0.0
 )
 FetchContent_MakeAvailable(TModeler)
 
