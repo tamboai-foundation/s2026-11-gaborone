@@ -23,7 +23,7 @@ void initTModeler()
         .init(Tdb::Builder()
                   .type(Tdb::Type::SQLITE)
                   .dbDir(dir.toStdString())
-                  .dbName((dir + "/ngoma-" + QString::number(NGOMA_DB_VERSION) + ".db").toStdString())
+                  .dbName("ngoma-" + std::to_string(NGOMA_DB_VERSION) + ".db")
                   .accept("ngoma.models")
                   .get());
 

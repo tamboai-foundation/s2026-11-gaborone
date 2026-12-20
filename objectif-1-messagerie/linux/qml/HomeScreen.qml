@@ -14,9 +14,9 @@ Rectangle {
     onOpenChatWithChanged: {
         if (openChatWith === "") return
         var found = null
-        for (var i = 0; i < Bridge.conversations.length; i++)
-            if (Bridge.conversations[i].title === openChatWith) found = Bridge.conversations[i]
-        selectedId = found ? found.id : Bridge.createConversation(openChatWith)
+        for (var i = 0; i < MockBridge.conversations.length; i++)
+            if (MockBridge.conversations[i].title === openChatWith) found = MockBridge.conversations[i]
+        selectedId = found ? found.id : MockBridge.createConversation(openChatWith)
         chatOpened()
     }
     property string filter: "Toutes"
@@ -24,7 +24,7 @@ Rectangle {
     readonly property var filters: ["Toutes", "Non lues", "Épinglées", "Archivées"]
 
     function shown() {
-        var list = Bridge.conversations.filter(function (c) {
+        var list = MockBridge.conversations.filter(function (c) {
             if (home.filter === "Archivées") return c.archived
             if (c.archived) return false
             if (home.filter === "Non lues") return c.unread > 0
@@ -38,8 +38,8 @@ Rectangle {
     }
 
     function conversation(id) {
-        for (var i = 0; i < Bridge.conversations.length; i++)
-            if (Bridge.conversations[i].id === id) return Bridge.conversations[i]
+        for (var i = 0; i < MockBridge.conversations.length; i++)
+            if (MockBridge.conversations[i].id === id) return MockBridge.conversations[i]
         return null
     }
 
@@ -62,7 +62,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.margins: 16
                     spacing: 10
-                    Avatar { name: Bridge.user ? Bridge.user.name : "?"; size: 36 }
+                    Avatar { name: MockBridge.user ? MockBridge.user.name : "?"; size: 36 }
                     Label { text: "Messages"; font.pixelSize: 20; font.bold: true; Layout.fillWidth: true }
                     Button { flat: true; text: "+ Nouveau"; palette.buttonText: Theme.brand; onClicked: newDialog.open() }
                     Button { flat: true; text: "Quitter"; onClicked: home.logout() }
@@ -108,7 +108,7 @@ Rectangle {
                         height: 70
                         color: modelData.id === home.selectedId ? Theme.brand50 : "transparent"
 
-                        readonly property var last: Bridge.lastMessage(modelData.id)
+                        readonly property var last: MockBridge.lastMessage(modelData.id)
 
                         RowLayout {
                             anchors.fill: parent
@@ -146,7 +146,7 @@ Rectangle {
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.hairline }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: { home.selectedId = row.modelData.id; Bridge.markRead(row.modelData.id) }
+                            onClicked: { home.selectedId = row.modelData.id; MockBridge.markRead(row.modelData.id) }
                         }
                     }
                 }
@@ -182,7 +182,7 @@ Rectangle {
         standardButtons: Dialog.Ok | Dialog.Cancel
         TextField { id: newTitle; placeholderText: "Nom"; width: 280 }
         onAccepted: {
-            if (newTitle.text.trim().length) home.selectedId = Bridge.createConversation(newTitle.text.trim())
+            if (newTitle.text.trim().length) home.selectedId = MockBridge.createConversation(newTitle.text.trim())
             newTitle.text = ""
         }
     }
