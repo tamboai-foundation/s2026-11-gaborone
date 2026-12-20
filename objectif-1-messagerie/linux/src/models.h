@@ -1,4 +1,3 @@
-
 #ifndef MODELS_H
 #define MODELS_H
 
@@ -8,7 +7,6 @@
 // TModeler C++ (Eclipse) : mêmes packages qu'en Kotlin (ai.tambo.tmodeler.*)
 using namespace ai::tambo::tmodeler;
 
-// EXISTING EXAMPLE MODEL
 class Note : public TModel<Note> {
     TM_SCHEMA(Note, "ngoma.models", TF(title), TF(content))
 
@@ -17,8 +15,6 @@ public:
     TextField content;
 };
 
-
-// MODULE 1 — USER
 class User : public TModel<User> {
     TM_SCHEMA(User, "ngoma.models",
               TF(fullName), TF(bio), TF(email), TF(phone),
@@ -28,31 +24,16 @@ class User : public TModel<User> {
 public:
     TextField fullName = init<TextField>().defaults("").len(120).notNull();
     TextField bio = init<TextField>().defaults("").len(500);
-
-    // Either email or phone can identify an account
-    // Uniqueness is enforced through partial SQLite indexes
     TextField email = init<TextField>().defaults("").len(190);
     TextField phone = init<TextField>().defaults("").len(32);
-
     TextField passwordHash = init<TextField>().defaults("").len(255).notNull();
     TextField avatarPath = init<TextField>().defaults("").len(500);
-
     TimeField createdAt = init<TimeField>().defaults(TimeField::now());
     TimeField updatedAt = init<TimeField>().defaults(TimeField::now());
     TimeField deletedAt;
-
     BoolField isDeleted = init<BoolField>().defaults(false);
-
     int userId() const { return key().get(); }
 };
-
-
-// MODULE 2 — MESSAGING 
-//   - Conversation.createdBy -> User (modele partage de Group 1)
-//   - ConversationMember conserve les reglages personnels par utilisateur
-//   - lastReadAt (TimeField) remplace le compteur unread ; valeur initiale = joinedAt
-//   - Message.edited / Message.deleted restent des BoolField
-//   - unicite (conversation, user) et (message, user, emoji) appliquee dans le repository
 
 class Conversation : public TModel<Conversation> {
     TM_SCHEMA(Conversation, "ngoma.models",
@@ -103,81 +84,61 @@ class Reaction : public TModel<Reaction> {
     TimeField createdAt = init<TimeField>().defaults(TimeField::now());
 };
 
-// MODULE 3 — PUBLICATIONS 
 class Post : public TModel<Post> {
     TM_SCHEMA(Post, "ngoma.models",
               TF(author), TF(caption), TF(mediaType),
-              TF(mediaPath), TF(createdAt), TF(updatedAt))
+              TF(mediaPath), TF(createdAt), TF(updatedAt), TF(edited))
 
 public:
-    ModelField<User> author =
-        init<ModelField<User>>().onDelete(TF::CASCADE);
-
+    ModelField<User> author = init<ModelField<User>>().onDelete(TF::CASCADE);
     TextField caption = init<TextField>().defaults("");
-
-    // Allowed values: none, photo, video
     TextField mediaType = init<TextField>().defaults("none");
-
-    // Local file path or URI. No unsupported FileField assumed
     TextField mediaPath = init<TextField>().defaults("");
-
-    TimeField createdAt =
-        init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
-
-    TimeField updatedAt =
-        init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    TimeField createdAt = init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    TimeField updatedAt = init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    BoolField edited = init<BoolField>().defaults(false);   // affiche « modifié »
 };
-
 
 class Comment : public TModel<Comment> {
     TM_SCHEMA(Comment, "ngoma.models",
               TF(post), TF(author), TF(parentComment),
-              TF(content), TF(createdAt), TF(updatedAt))
+              TF(content), TF(createdAt), TF(updatedAt), TF(edited), TF(deleted))
 
 public:
-    ModelField<Post> post =
-        init<ModelField<Post>>().onDelete(TF::CASCADE);
-
-    ModelField<User> author =
-        init<ModelField<User>>().onDelete(TF::CASCADE);
-
-    // Optional parent comment for a reply
-    ModelField<Comment> parentComment =
-        init<ModelField<Comment>>().onDelete(TF::CASCADE);
-
+    ModelField<Post> post = init<ModelField<Post>>().onDelete(TF::CASCADE);
+    ModelField<User> author = init<ModelField<User>>().onDelete(TF::CASCADE);
+    ModelField<Comment> parentComment = init<ModelField<Comment>>().onDelete(TF::CASCADE);
     TextField content = init<TextField>().defaults("");
-
-    TimeField createdAt =
-        init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
-
-    TimeField updatedAt =
-        init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    TimeField createdAt = init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    TimeField updatedAt = init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    BoolField edited = init<BoolField>().defaults(false);
+    BoolField deleted = init<BoolField>().defaults(false);  // suppression douce : garde les réponses visibles
 };
-
 
 class Like : public TModel<Like> {
     TM_SCHEMA(Like, "ngoma.models",
               TF(user), TF(post), TF(comment), TF(createdAt))
 
 public:
-    ModelField<User> user =
-        init<ModelField<User>>().onDelete(TF::CASCADE);
-
-    // A Like targets either a Post or a Comment, never both.
-    ModelField<Post> post =
-        init<ModelField<Post>>().onDelete(TF::CASCADE);
-
-    ModelField<Comment> comment =
-        init<ModelField<Comment>>().onDelete(TF::CASCADE);
-
-    TimeField createdAt =
-        init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
+    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE);
+    ModelField<Post> post = init<ModelField<Post>>().onDelete(TF::CASCADE);
+    ModelField<Comment> comment = init<ModelField<Comment>>().onDelete(TF::CASCADE);
+    TimeField createdAt = init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
 };
 
+// Session persistante : l'utilisateur connecté (au plus une ligne). Tout état à conserver est un modèle.
+class Session : public TModel<Session> {
+    TM_SCHEMA(Session, "ngoma.models", TF(user), TF(createdAt))
 
-// DATABASE
-constexpr int NGOMA_DB_VERSION = 1;
+public:
+    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE);
+    TimeField createdAt = init<TimeField>().defaults(TimeField::now());
+};
+
+// Le schéma a changé (Session, Post.edited, Comment.edited/deleted) : repartir d'une base vide.
+constexpr int NGOMA_DB_VERSION = 2;
 
 void initTModeler();
+void ensureUserIndexes();
 
-#endif 
+#endif
