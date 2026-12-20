@@ -13,8 +13,8 @@ qt_add_executable(appNGoma
     src/main.cpp
 )
 
-# Singleton QML : Theme (charte rouge)
-set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# Singletons QML : Theme (charte rouge) et MockBridge (mock du pont UI <-> TModeler)
+set_source_files_properties(qml/Theme.qml qml/MockBridge.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(appNGoma
     URI ai.tambo.foundation.ngoma
@@ -22,6 +22,7 @@ qt_add_qml_module(appNGoma
     QML_FILES
         qml/Main.qml
         qml/Theme.qml
+        qml/MockBridge.qml
         qml/SplashScreen.qml
         qml/AuthScreen.qml
         qml/HomeScreen.qml
@@ -37,8 +38,6 @@ qt_add_qml_module(appNGoma
         src/models.h
         src/models.cpp
         src/viewmodels.hpp
-        src/NgomaBridge.h
-        src/NgomaBridge.cpp
 )
 
 # TModeler C++ via FetchContent (même schéma que cpp/tests/qtcreator)
@@ -83,21 +82,3 @@ install(TARGETS appNGoma
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
-
-# Headless checks for the model-backed service layer
-include(CTest)
-if(BUILD_TESTING)
-    add_executable(ngoma_tests
-        tests/tests.cpp
-        src/models.cpp
-        src/NgomaBridge.cpp
-    )
-    target_include_directories(ngoma_tests PRIVATE src)
-    target_link_libraries(ngoma_tests
-        PRIVATE Qt6::Core
-        PRIVATE Qt6::Qml
-        PRIVATE TModeler
-        PRIVATE nlohmann_json::nlohmann_json
-    )
-    add_test(NAME ngoma_tests COMMAND ngoma_tests)
-endif()

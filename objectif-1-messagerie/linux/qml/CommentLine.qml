@@ -15,7 +15,7 @@ Item {
         id: content
         width: parent.width
         spacing: 10
-        Avatar { Layout.alignment: Qt.AlignTop; name: Bridge.authorName(line.comment.authorId); size: 32 }
+        Avatar { Layout.alignment: Qt.AlignTop; name: MockBridge.authorName(line.comment.authorId); size: 32 }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -23,7 +23,7 @@ Item {
                 Layout.fillWidth: true
                 font.pixelSize: 13
                 elide: Text.ElideRight
-                text: Bridge.authorName(line.comment.authorId) + "  ·  " + Bridge.timeAgo(line.comment.time) + (line.comment.edited ? " · modifié" : "")
+                text: MockBridge.authorName(line.comment.authorId) + "  ·  " + MockBridge.timeAgo(line.comment.time) + (line.comment.edited ? " · modifié" : "")
             }
             Label {
                 Layout.fillWidth: true
@@ -44,8 +44,8 @@ Item {
                 Label {
                     color: Theme.secondary
                     font.pixelSize: 12
-                    text: (line.comment.likes.indexOf(Bridge.me) >= 0 ? "❤️ " : "🤍 ") + line.comment.likes.length
-                    MouseArea { anchors.fill: parent; onClicked: Bridge.toggleCommentLike(line.comment.id) }
+                    text: (line.comment.likes.indexOf(MockBridge.me) >= 0 ? "❤️ " : "🤍 ") + line.comment.likes.length
+                    MouseArea { anchors.fill: parent; onClicked: MockBridge.toggleCommentLike(line.comment.id) }
                 }
                 Label {
                     color: Theme.secondary
@@ -54,7 +54,7 @@ Item {
                     MouseArea { anchors.fill: parent; onClicked: { line.panelRef.replyTo = line.comment.id; line.panelRef.editing = 0; line.input.forceActiveFocus() } }
                 }
                 Label {
-                    visible: line.comment.authorId === Bridge.me
+                    visible: line.comment.authorId === MockBridge.me
                     color: Theme.secondary
                     font.pixelSize: 12
                     text: "Modifier"
@@ -64,11 +64,11 @@ Item {
                     }
                 }
                 Label {
-                    visible: line.comment.authorId === Bridge.me
+                    visible: line.comment.authorId === MockBridge.me
                     color: Theme.negative
                     font.pixelSize: 12
                     text: "Supprimer"
-                    MouseArea { anchors.fill: parent; onClicked: Bridge.removeComment(line.comment.id) }
+                    MouseArea { anchors.fill: parent; onClicked: MockBridge.removeComment(line.comment.id) }
                 }
             }
         }

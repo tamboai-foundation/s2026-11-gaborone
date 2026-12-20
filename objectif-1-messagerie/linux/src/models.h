@@ -3,7 +3,6 @@
 #define MODELS_H
 
 #include <QObject>
-#include <QString>
 #include <model/TModel.hpp>
 
 // TModeler C++ (Eclipse) : mêmes packages qu'en Kotlin (ai.tambo.tmodeler.*)
@@ -61,7 +60,7 @@ class Conversation : public TModel<Conversation> {
 
     TextField title = init<TextField>().defaults("").len(150);
     BoolField isGroup = init<BoolField>().defaults(false);
-    ModelField<User> createdBy = init<ModelField<User>>().onDelete(TF::SET_NULL);
+    ModelField<User> createdBy = init<ModelField<User>>().onDelete(TF::SET_NULL).indexed(true);
     TimeField createdAt = init<TimeField>().defaults(TimeField::now());
     TimeField updatedAt = init<TimeField>().defaults(TimeField::now());
 };
@@ -71,8 +70,8 @@ class ConversationMember : public TModel<ConversationMember> {
               TF(conversation), TF(user), TF(lastReadAt),
               TF(pinned), TF(muted), TF(archived), TF(joinedAt))
 
-    ModelField<Conversation> conversation = init<ModelField<Conversation>>().onDelete(TF::CASCADE);
-    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE);
+    ModelField<Conversation> conversation = init<ModelField<Conversation>>().onDelete(TF::CASCADE).indexed(true);
+    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE).indexed(true);
     TimeField lastReadAt = init<TimeField>().defaults(TimeField::now());
     BoolField pinned = init<BoolField>().defaults(false);
     BoolField muted = init<BoolField>().defaults(false);
@@ -85,8 +84,8 @@ class Message : public TModel<Message> {
               TF(conversation), TF(author), TF(text), TF(time),
               TF(replyTo), TF(edited), TF(deleted))
 
-    ModelField<Conversation> conversation = init<ModelField<Conversation>>().onDelete(TF::CASCADE);
-    ModelField<User> author = init<ModelField<User>>().onDelete(TF::CASCADE);
+    ModelField<Conversation> conversation = init<ModelField<Conversation>>().onDelete(TF::CASCADE).indexed(true);
+    ModelField<User> author = init<ModelField<User>>().onDelete(TF::CASCADE).indexed(true);
     TextField text = init<TextField>().defaults("").len(5000);
     TimeField time = init<TimeField>().defaults(TimeField::now());
     ModelField<Message> replyTo = init<ModelField<Message>>().onDelete(TF::SET_NULL);
@@ -98,8 +97,8 @@ class Reaction : public TModel<Reaction> {
     TM_SCHEMA(Reaction, "ngoma.models",
               TF(message), TF(user), TF(emoji), TF(createdAt))
 
-    ModelField<Message> message = init<ModelField<Message>>().onDelete(TF::CASCADE);
-    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE);
+    ModelField<Message> message = init<ModelField<Message>>().onDelete(TF::CASCADE).indexed(true);
+    ModelField<User> user = init<ModelField<User>>().onDelete(TF::CASCADE).indexed(true);
     TextField emoji = init<TextField>().defaults("").len(32).notNull();
     TimeField createdAt = init<TimeField>().defaults(TimeField::now());
 };
@@ -108,7 +107,7 @@ class Reaction : public TModel<Reaction> {
 class Post : public TModel<Post> {
     TM_SCHEMA(Post, "ngoma.models",
               TF(author), TF(caption), TF(mediaType),
-              TF(mediaPath), TF(createdAt), TF(updatedAt), TF(edited))
+              TF(mediaPath), TF(createdAt), TF(updatedAt))
 
 public:
     ModelField<User> author =
@@ -127,17 +126,13 @@ public:
 
     TimeField updatedAt =
         init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
-
-    // Set once the caption is modified, same behaviour as Message
-    BoolField edited = init<BoolField>().defaults(false);
 };
 
 
 class Comment : public TModel<Comment> {
     TM_SCHEMA(Comment, "ngoma.models",
               TF(post), TF(author), TF(parentComment),
-              TF(content), TF(createdAt), TF(updatedAt),
-              TF(edited), TF(deleted))
+              TF(content), TF(createdAt), TF(updatedAt))
 
 public:
     ModelField<Post> post =
@@ -157,10 +152,6 @@ public:
 
     TimeField updatedAt =
         init<TimeField>().format(TF::DATE_TIME).defaults(TimeField::now());
-
-    // Editing / soft deletion, same behaviour as Message
-    BoolField edited = init<BoolField>().defaults(false);
-    BoolField deleted = init<BoolField>().defaults(false);
 };
 
 
@@ -185,11 +176,8 @@ public:
 
 
 // DATABASE
-// 2: Comment.edited / Comment.deleted
-// 3: Post.edited
-constexpr int NGOMA_DB_VERSION = 3;
+constexpr int NGOMA_DB_VERSION = 1;
 
-// dbDir empty: default user data directory (QStandardPaths).
-void initTModeler(const QString& dbDir = QString());
+void initTModeler();
 
 #endif 

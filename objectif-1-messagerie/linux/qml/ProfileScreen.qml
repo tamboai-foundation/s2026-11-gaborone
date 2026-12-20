@@ -9,8 +9,8 @@ Rectangle {
     signal logout()
 
     property bool saved: false
-    readonly property var me: Bridge.user
-    readonly property var myPosts: { Bridge.posts; return Bridge.userPosts(Bridge.me) }
+    readonly property var me: MockBridge.user
+    readonly property var myPosts: { MockBridge.posts; return MockBridge.userPosts(MockBridge.me) }
 
     ScrollView {
         anchors.fill: parent
@@ -64,7 +64,7 @@ Rectangle {
                         palette.button: Theme.brand
                         palette.buttonText: "white"
                         onClicked: {
-                            Bridge.updateProfile(nameField.text, bioField.text)
+                            MockBridge.updateProfile(nameField.text, bioField.text)
                             profile.saved = true
                             savedTimer.restart()
                         }
@@ -129,6 +129,6 @@ Rectangle {
         modal: true
         standardButtons: Dialog.Cancel | Dialog.Ok
         Label { text: "Cette action est définitive." }
-        onAccepted: { Bridge.deleteAccount(); profile.logout() }
+        onAccepted: { MockBridge.deleteAccount(); profile.logout() }
     }
 }
