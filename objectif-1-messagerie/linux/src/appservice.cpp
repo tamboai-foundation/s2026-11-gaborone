@@ -1,3 +1,6 @@
+#include <QtQml/qqml.h>
+#include <QQmlEngine>
+#include <QJSEngine>
 #include "appservice.h"
 
 #include "models.h"
@@ -1393,3 +1396,16 @@ bool AppService::toggleCommentLike(int commentId)
     changed();
     return true;
 }
+
+
+// Enregistrement explicite du singleton QML « AppService » (module ai.tambo.foundation.ngoma),
+// exécuté au démarrage : ne dépend ni de main.cpp ni de la génération automatique.
+namespace {
+void registerAppService()
+{
+    qmlRegisterSingletonType<AppService>(
+        "ai.tambo.foundation.ngoma", 1, 0, "AppService",
+        [](QQmlEngine *, QJSEngine *) -> QObject * { return new AppService; });
+}
+}
+Q_CONSTRUCTOR_FUNCTION(registerAppService)
