@@ -40,7 +40,40 @@ constexpr qint64 kMaxMediaBytes = 200LL * 1024 * 1024;
 using Clock = std::chrono::system_clock;
 
 // ------------------------------------------------------------------ utilitaires
-std::string str(const QString &s) { return s.toStdString(); }
+// TModeler (v1.0.0) relit un texte « qui ressemble à un nombre » (téléphone, « 123 »…) comme
+// une valeur vide. On le préfixe donc d'un espace de largeur nulle à l'écriture (str) et on
+// le retire à la lecture (tx) : invisible pour l'utilisateur.
+const char kMark[] = "\xE2\x80\x8B";
+bool looksLikeNumberOrKeyword(const std::string &v)
+{
+    if (v == "true" || v == "false" || v == "null")
+        return true;
+    static const QRegularExpression re(QStringLiteral("^[+-]?[0-9.][0-9.eE+-]*$"));
+    return re.match(QString::fromStdString(v)).hasMatch();
+}
+std::string str(const QString &s)
+{
+    std::string v = s.toStdString();
+    // un texte vide n'est pas enregistré par update() : on écrit la marque seule (relue comme "")
+    if (v.empty())
+        return std::string(kMark);
+    if ((looksLikeNumberOrKeyword(v) || v.rfind(kMark, 0) == 0))
+        v.insert(0, kMark);
+    return v;
+}
+// Un TextField vide (ou "") est lu comme « sans valeur » par TModeler et get() lève
+// std::bad_any_cast : on passe toujours par tx().
+template<typename F>
+std::string tx(const F &f)
+{
+    if (f.empty())
+        return std::string();
+    std::string v = f.get();
+    if (v.rfind(kMark, 0) == 0)
+        v.erase(0, 3);
+    return v;
+}
+
 QString qstr(const std::string &s) { return QString::fromStdString(s); }
 
 qint64 toMs(TimeField &t)
@@ -219,8 +252,8 @@ QVariantMap userMap(User &u)
 {
     QVariantMap m;
     m["id"] = keyOf(u);
-    m["name"] = qstr(u.fullName.get());
-    m["bio"] = qstr(u.bio.get());
+    m["name"] = qstr(tx(u.fullName));
+    m["bio"] = qstr(tx(u.bio));
     m["joinedAt"] = toMs(u.createdAt);
     return m;
 }
@@ -327,13 +360,13 @@ QVariant AppService::login(const QString &identifier, const QString &password)
     for (auto &u : loadAll<User>()) {
         if (u.isDeleted.is())
             continue;
-        if (qstr(u.email.get()) == id || qstr(u.phone.get()) == id) {
+        if (qstr(tx(u.email)) == id || qstr(tx(u.phone)) == id) {
             candidate = u;
             break;
         }
     }
     // même coût de calcul que le compte existe ou non (pas d'indice sur l'existence du compte)
-    const bool ok = candidate ? verifyPassword(password, qstr(candidate->passwordHash.get()))
+    const bool ok = candidate ? verifyPassword(password, qstr(tx(candidate->passwordHash)))
                               : (verifyPassword(password, QStringLiteral("pbkdf2-sha256$1$00$00")), false);
     if (!ok)
         return failVariant(QStringLiteral("Identifiant ou mot de passe incorrect."));
@@ -371,7 +404,7 @@ QVariant AppService::registerUser(const QString &name, const QString &identifier
     for (auto &u : loadAll<User>()) {
         if (u.isDeleted.is())
             continue;
-        if (qstr(u.email.get()) == id || qstr(u.phone.get()) == id)
+        if (qstr(tx(u.email)) == id || qstr(tx(u.phone)) == id)
             return failVariant(QStringLiteral("Un compte existe déjà avec cet identifiant."));
     }
 
@@ -419,7 +452,7 @@ QVariantList AppService::users(const QString &query)
     for (auto &u : loadAll<User>()) {
         if (u.isDeleted.is())
             continue;
-        if (!q.isEmpty() && !qstr(u.fullName.get()).toLower().contains(q) && !qstr(u.bio.get()).toLower().contains(q))
+        if (!q.isEmpty() && !qstr(tx(u.fullName)).toLower().contains(q) && !qstr(tx(u.bio)).toLower().contains(q))
             continue;
         if (keyOf(u) == m_me)
             out.prepend(userMap(u)); // moi en premier
@@ -443,7 +476,7 @@ QString AppService::authorName(int id)
     auto u = byId<User>(id);
     if (!u || u->isDeleted.is())
         return QStringLiteral("Utilisateur");
-    return qstr(u->fullName.get());
+    return qstr(tx(u->fullName));
 }
 
 bool AppService::updateProfile(const QString &name, const QString &bio)
@@ -499,7 +532,7 @@ bool AppService::deleteAccount()
     // 4) mes messages sont effacés (le texte disparaît), mes appartenances aux conversations aussi
     for (auto &m : loadAll<Message>()) {
         if (refOf(m.author) == uid && !m.deleted.is()) {
-            m.text = std::string();
+            m.text = std::string(kMark);
             m.deleted = true;
             m.update();
         }
@@ -512,11 +545,12 @@ bool AppService::deleteAccount()
     for (auto &s : loadAll<Session>())
         s.del();
     me->fullName = std::string("Utilisateur supprimé");
-    me->bio = std::string();
-    me->email = std::string();
-    me->phone = std::string();
-    me->passwordHash = std::string();
-    me->avatarPath = std::string();
+    me->bio = std::string(kMark);
+    // l'identifiant est libéré (réinscription possible) ; valeurs uniques pour ne pas heurter les index
+    me->email = std::string("supprime-") + std::to_string(uid) + "@invalide.local";
+    me->phone = std::string("supprime-") + std::to_string(uid);
+    me->passwordHash = std::string("supprime");
+    me->avatarPath = std::string(kMark);
     me->isDeleted = true;
     me->deletedAt = Clock::now();
     me->updatedAt = Clock::now();
@@ -573,7 +607,7 @@ QVariantList AppService::conversations()
 
     std::map<int, QString> names;
     for (auto &u : loadAll<User>())
-        names[keyOf(u)] = u.isDeleted.is() ? QStringLiteral("Utilisateur") : qstr(u.fullName.get());
+        names[keyOf(u)] = u.isDeleted.is() ? QStringLiteral("Utilisateur") : qstr(tx(u.fullName));
 
     std::map<int, int> unread;
     for (auto &m : loadAll<Message>()) {
@@ -592,7 +626,7 @@ QVariantList AppService::conversations()
         auto it = mine.find(cid);
         if (it == mine.end())
             continue;
-        QString title = qstr(c.title.get());
+        QString title = qstr(tx(c.title));
         const auto &members = membersByConversation[cid];
         if (!c.isGroup.is() && members.size() == 2) {
             const int other = members[0] == m_me ? members[1] : members[0];
@@ -626,7 +660,7 @@ QVariantMap messageMap(Message &m, const std::map<int, std::map<QString, int>> &
     out["id"] = id;
     out["conversationId"] = refOf(m.conversation);
     out["authorId"] = refOf(m.author);
-    out["text"] = m.deleted.is() ? QString() : qstr(m.text.get());
+    out["text"] = m.deleted.is() ? QString() : qstr(tx(m.text));
     out["time"] = toMs(m.time);
     out["replyToId"] = refOf(m.replyTo);
     out["edited"] = m.edited.is();
@@ -644,7 +678,7 @@ std::map<int, std::map<QString, int>> reactionCounts()
 {
     std::map<int, std::map<QString, int>> counts;
     for (auto &r : loadAll<Reaction>())
-        counts[refOf(r.message)][qstr(r.emoji.get())]++;
+        counts[refOf(r.message)][qstr(tx(r.emoji))]++;
     return counts;
 }
 } // namespace
@@ -709,7 +743,7 @@ int AppService::createConversation(const QString &title)
     // Le titre peut être le nom d'une personne : on ouvre (ou crée) la conversation à deux avec elle.
     std::optional<User> other;
     for (auto &u : loadAll<User>()) {
-        if (!u.isDeleted.is() && keyOf(u) != m_me && qstr(u.fullName.get()).compare(t, Qt::CaseInsensitive) == 0) {
+        if (!u.isDeleted.is() && keyOf(u) != m_me && qstr(tx(u.fullName)).compare(t, Qt::CaseInsensitive) == 0) {
             other = u;
             break;
         }
@@ -862,7 +896,7 @@ bool AppService::remove(int messageId)
     if (m->deleted.is())
         return true;
     // suppression douce : les messages qui le citent restent valides
-    m->text = std::string();
+    m->text = std::string(kMark);
     m->deleted = true;
     if (m->update() <= 0)
         return failBool(QStringLiteral("Suppression impossible."));
@@ -894,7 +928,7 @@ bool AppService::react(int messageId, const QString &emoji)
 
     // unicité (message, utilisateur, emoji) : même réaction = on la retire (bascule)
     for (auto &r : loadAll<Reaction>()) {
-        if (refOf(r.message) == messageId && refOf(r.user) == m_me && qstr(r.emoji.get()) == e) {
+        if (refOf(r.message) == messageId && refOf(r.user) == m_me && qstr(tx(r.emoji)) == e) {
             if (r.del() <= 0)
                 return failBool(QStringLiteral("Réaction impossible."));
             changed();
@@ -1013,9 +1047,9 @@ QVariantMap postMap(Post &p, LikeIndex &likes)
     const int id = keyOf(p);
     m["id"] = id;
     m["authorId"] = refOf(p.author);
-    m["caption"] = qstr(p.caption.get());
-    m["mediaPath"] = qstr(p.mediaPath.get());
-    m["mediaType"] = qstr(p.mediaType.get());
+    m["caption"] = qstr(tx(p.caption));
+    m["mediaPath"] = qstr(tx(p.mediaPath));
+    m["mediaType"] = qstr(tx(p.mediaType));
     m["time"] = toMs(p.createdAt);
     m["edited"] = p.edited.is();
     m["likes"] = likes.byPost.count(id) ? likes.byPost[id] : QVariantList();
@@ -1098,7 +1132,7 @@ bool AppService::editPost(int postId, const QString &caption)
     if (refOf(p->author) != m_me)
         return failBool(QStringLiteral("Seul l'auteur peut modifier sa publication."));
     const QString c = caption.trimmed();
-    if (c.isEmpty() && p->mediaPath.get().empty())
+    if (c.isEmpty() && tx(p->mediaPath).empty())
         return failBool(QStringLiteral("La légende ne peut pas être vide sans média."));
     if (c.size() > kMaxCaption)
         return failBool(QStringLiteral("Légende trop longue (%1 caractères maximum).").arg(kMaxCaption));
@@ -1134,7 +1168,7 @@ bool AppService::removePostInternal(int postId)
                 c.del();
         }
     }
-    const QString media = qstr(p->mediaPath.get());
+    const QString media = qstr(tx(p->mediaPath));
     if (p->del() <= 0)
         return false;
     deleteMediaCopy(media);
@@ -1206,7 +1240,7 @@ QVariantList AppService::commentsOf(int postId)
         m["id"] = id;
         m["postId"] = postId;
         m["authorId"] = refOf(c.author);
-        m["text"] = c.deleted.is() ? QString() : qstr(c.content.get());
+        m["text"] = c.deleted.is() ? QString() : qstr(tx(c.content));
         m["time"] = toMs(c.createdAt);
         m["parentId"] = refOf(c.parentComment);
         m["edited"] = c.edited.is();
@@ -1321,7 +1355,7 @@ bool AppService::removeCommentInternal(int commentId)
 
     if (hasLiveReplies) {
         // suppression douce : les réponses restent visibles sous « Commentaire supprimé »
-        c->content = std::string();
+        c->content = std::string(kMark);
         c->deleted = true;
         c->updatedAt = Clock::now();
         return c->update() > 0;
