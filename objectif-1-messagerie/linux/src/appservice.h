@@ -6,7 +6,6 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
-#include <QtQml/qqmlregistration.h>
 
 // ============================================================================
 //  AppService : contrôleur entre l'UI (QML) et les modèles TModeler.
@@ -26,8 +25,6 @@
 class AppService : public QObject
 {
     Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
 
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
